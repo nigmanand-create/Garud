@@ -77,7 +77,7 @@ function MegaColumn({
   return (
     <div className="mega-column">
       {items.map((item) => (
-        <Link key={item.href} href={item.href} className="mega-link">
+        <Link key={`${item.href}-${item.label}`} href={item.href} className="mega-link">
           <span className="mega-link-icon" style={{ color: '#3b82f6' }}>
             <i className={`bi ${item.icon}`} />
           </span>
@@ -320,7 +320,7 @@ export function MarketingHeader() {
               </div>
               <ul className="mobile-submenu accordion-submenu">
                 {MOBILE_SERVICES_LINKS.map((item) => (
-                  <li key={item.href} className="mobile-submenu-item">
+                  <li key={`${item.href}-${item.label}`} className="mobile-submenu-item">
                     <Link href={item.href} className="mobile-submenu-link" style={{ color: '#1a1a1a' }}>
                       <i className={`bi ${item.icon}`} style={{ color: '#1e3a29' }} /> {item.label}
                     </Link>
@@ -344,7 +344,7 @@ export function MarketingHeader() {
               </div>
               <ul className="mobile-submenu accordion-submenu">
                 {MARKETPLACE_LINKS.map((item) => (
-                  <li key={item.href} className="mobile-submenu-item">
+                  <li key={`${item.href}-${item.label}`} className="mobile-submenu-item">
                     <Link href={item.href} className="mobile-submenu-link" style={{ color: '#1a1a1a' }}>
                       <i className={`bi ${item.icon}`} style={{ color: '#1e3a29' }} /> {item.label}
                     </Link>
@@ -363,7 +363,7 @@ export function MarketingHeader() {
               </div>
               <ul className="mobile-submenu accordion-submenu">
                 {MOBILE_PARTNERS_LINKS.map((item) => (
-                  <li key={item.href} className="mobile-submenu-item">
+                  <li key={`${item.href}-${item.label}`} className="mobile-submenu-item">
                     <Link href={item.href} className="mobile-submenu-link" style={{ color: '#1a1a1a' }}>
                       <i className={`bi ${item.icon}`} style={{ color: '#1e3a29' }} /> {item.label}
                     </Link>
@@ -419,7 +419,7 @@ export function MarketingHeader() {
             <div className="mobile-auth-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
               {accountLinks.map((item) => (
                 <Link
-                  key={item.href}
+                  key={`${item.href}-${item.label}`}
                   href={item.href}
                   className="platform-btn platform-btn-secondary"
                   style={{ flex: '1 1 40%', textAlign: 'center', textDecoration: 'none' }}

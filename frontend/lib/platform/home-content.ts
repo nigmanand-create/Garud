@@ -8,6 +8,9 @@ import {
 export const HOME_HERO_IMAGE =
   'https://i.ibb.co/tphSghzT/image-3.webp';
 
+export const HOME_HERO_VIDEO =
+  'https://cdn.pixabay.com/video/2022/06/04/119278-717347141_large.mp4';
+
 export const HOME_CONTENT = {
   hero: {
     brandName: 'GarudHub',

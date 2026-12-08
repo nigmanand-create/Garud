@@ -16,6 +16,7 @@ export type MarketingLandingHeroTrust = {
 export type MarketingLandingHeroProps = {
   imageSrc: string;
   imageAlt: string;
+  videoSrc?: string;
   eyebrow: string;
   title: string;
   description: string;
@@ -43,6 +44,7 @@ export type MarketingLandingHeroProps = {
 export function MarketingLandingHero({
   imageSrc,
   imageAlt,
+  videoSrc,
   eyebrow,
   title,
   description,
@@ -58,7 +60,7 @@ export function MarketingLandingHero({
   statItems,
 }: MarketingLandingHeroProps) {
   const isBrandLed = Boolean(brandName);
-  const heroImgClass = `pg-hero-img${disableHeroImageMotion ? '' : ' pg-hero-img--kenburns'}`;
+  const heroImgClass = `pg-hero-img${disableHeroImageMotion || videoSrc ? '' : ' pg-hero-img--kenburns'}`;
   const brandAnim = (i: 1 | 2 | 3 | 4) =>
     isBrandLed && brandLedEntranceAnimation ? ` pg-hero-animate pg-hero-animate--${i}` : '';
 
@@ -89,28 +91,77 @@ export function MarketingLandingHero({
                 </div>
               </div>
               <div className="pg-hero-visual" aria-hidden="true">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  className={heroImgClass}
-                  src={imageSrc}
-                  alt=""
-                  fetchPriority="high"
-                  loading="eager"
-                  decoding="async"
-                />
+                {videoSrc ? (
+                  <video
+                    className={heroImgClass}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    poster={imageSrc}
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                  >
+                    <source src={videoSrc} type="video/mp4" />
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      className={heroImgClass}
+                      src={imageSrc}
+                      alt=""
+                      fetchPriority="high"
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </video>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    className={heroImgClass}
+                    src={imageSrc}
+                    alt=""
+                    fetchPriority="high"
+                    loading="eager"
+                    decoding="async"
+                  />
+                )}
               </div>
             </div>
           ) : (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                className={heroImgClass}
-                src={imageSrc}
-                alt={imageAlt}
-                fetchPriority="high"
-                loading="eager"
-                decoding="async"
-              />
+              {videoSrc ? (
+                <video
+                  className={heroImgClass}
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  preload="auto"
+                  poster={imageSrc}
+                  aria-label={imageAlt}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+                >
+                  <source src={videoSrc} type="video/mp4" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    className={heroImgClass}
+                    src={imageSrc}
+                    alt={imageAlt}
+                    fetchPriority="high"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </video>
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  className={heroImgClass}
+                  src={imageSrc}
+                  alt={imageAlt}
+                  fetchPriority="high"
+                  loading="eager"
+                  decoding="async"
+                />
+              )}
               <div className="wrap pg-hero-body">
                 <div className="pg-hero-copy">
                   <div className="pg-hero-eyebrow">

@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
 import '@/app/styles/home-video-hero.css';
 import { StatStripReveal } from '@/components/marketing/StatStripReveal';
 
@@ -33,17 +34,40 @@ export function HomeVideoHero({
   statItems = [],
   statStripClassName,
 }: HomeVideoHeroProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const applyPreference = (matches: boolean) => {
+      setPrefersReducedMotion(matches);
+      const video = videoRef.current;
+      if (!video) return;
+      if (matches) {
+        video.pause();
+      } else {
+        video.play().catch(() => {});
+      }
+    };
+
+    applyPreference(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => applyPreference(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   return (
     <>
       <section className="fw hero-sec" aria-label="GarudHub hero">
         <video
+          ref={videoRef}
           className="hero-raw-video"
           id="heroVideo"
-          autoPlay
+          autoPlay={!prefersReducedMotion}
           muted
           loop
           playsInline
-          preload="auto"
+          preload="metadata"
           poster={poster}
         >
           <source src={videoSrc} type="video/mp4" />

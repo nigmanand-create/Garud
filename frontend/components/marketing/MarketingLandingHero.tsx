@@ -98,7 +98,7 @@ export function MarketingLandingHero({
                     muted
                     loop
                     playsInline
-                    preload="auto"
+                    preload="metadata"
                     poster={imageSrc}
                     style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
                   >
@@ -135,7 +135,7 @@ export function MarketingLandingHero({
                   muted
                   loop
                   playsInline
-                  preload="auto"
+                  preload="metadata"
                   poster={imageSrc}
                   aria-label={imageAlt}
                   style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}

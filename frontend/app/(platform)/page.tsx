@@ -18,12 +18,12 @@ export default function HomePage() {
       <HomeVideoHero
         videoSrc={HOME_HERO_VIDEO}
         poster={HOME_HERO_IMAGE}
-        headingLine1="Shaping the future"
-        headingLine2="of drone technology."
-        sub="We connect buyers, pilots and service providers across one accountable drone ecosystem."
-        primaryCta={{ href: '/services', label: 'Explore Services' }}
-        secondaryCta={{ href: '/enquiry', label: 'Get a Quote' }}
-        tag="Buy · Train · Maintain."
+        headingLine1={hero.videoHeadingLine1}
+        headingLine2={hero.videoHeadingLine2}
+        sub={hero.videoSub}
+        primaryCta={hero.primaryCta}
+        secondaryCta={hero.secondaryCta}
+        tag={hero.videoTag}
         statItems={[...hero.statItems]}
       />
 

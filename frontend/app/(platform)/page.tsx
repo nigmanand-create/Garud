@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { Metadata } from 'next';
-import { MarketingLandingHero } from '@/components/marketing/MarketingLandingHero';
-import { HOME_CONTENT, HOME_HERO_IMAGE } from '@/lib/platform/home-content';
+import { HomeVideoHero } from '@/components/marketing/HomeVideoHero';
+import { HOME_CONTENT, HOME_HERO_IMAGE, HOME_HERO_VIDEO } from '@/lib/platform/home-content';
 
 export const metadata: Metadata = {
   title: "GarudHub — India's B2B Drone Ecosystem Platform",
@@ -15,17 +15,15 @@ export default function HomePage() {
 
   return (
     <div className="platform-home-page">
-      <MarketingLandingHero
-        imageSrc={HOME_HERO_IMAGE}
-        imageAlt={hero.imageAlt}
-        eyebrow={hero.eyebrow}
-        brandName={hero.brandName}
-        title={hero.title}
-        description={hero.lead}
-        showTrustChips={false}
+      <HomeVideoHero
+        videoSrc={HOME_HERO_VIDEO}
+        poster={HOME_HERO_IMAGE}
+        headingLine1={hero.videoHeadingLine1}
+        headingLine2={hero.videoHeadingLine2}
+        sub={hero.videoSub}
         primaryCta={hero.primaryCta}
         secondaryCta={hero.secondaryCta}
-        trustChips={[...hero.trustChips]}
+        tag={hero.videoTag}
         statItems={[...hero.statItems]}
       />
 

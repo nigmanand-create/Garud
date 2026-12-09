@@ -34,6 +34,20 @@ function assertValidGstin(label: string, gstin: string | null): string {
   return g;
 }
 
+function assertOptionalValidGstin(
+  label: string,
+  gstin: string | null,
+): string | null {
+  const g = normalizeGstin(gstin);
+  if (!g) return null;
+  if (!GSTIN_RE.test(g)) {
+    throw new UnprocessableEntityException(
+      `${label} must be a valid 15-character GSTIN if provided.`,
+    );
+  }
+  return g;
+}
+
 function assertValidHsn(lineLabel: string, hsn: string | null | undefined): string {
   const h = (hsn ?? '').trim();
   if (!/^[0-9]{4}([0-9]{2})?([0-9]{2})?$/.test(h)) {
@@ -71,7 +85,7 @@ export class BillingReceiptsService {
     }
     const tx = order.transactions[0];
 
-    const buyerGstin = assertValidGstin('Buyer GSTIN', order.gstin);
+    const buyerGstin = assertOptionalValidGstin('Buyer GSTIN', order.gstin);
     const vendorGstin = assertValidGstin(
       'Seller GSTIN',
       order.vendorOrganization.gst,

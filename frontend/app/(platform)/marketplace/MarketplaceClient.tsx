@@ -27,6 +27,7 @@ import {
   ListingCardSkeleton,
   type ListingCardData,
 } from '@/components/platform/ListingCard';
+import { useAuth } from '@/components/platform/AuthProvider';
 import { MarketingLandingHero } from '@/components/marketing/MarketingLandingHero';
 import { SectionTabs } from '@/components/platform/SectionTabs';
 import {
@@ -807,6 +808,7 @@ function MarketplaceInlineFilterChips({ chips }: { chips: ActiveFilterChip[] }) 
 }
 
 export function MarketplaceClient() {
+  const { user } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeSection = useMemo(
@@ -1136,7 +1138,11 @@ export function MarketplaceClient() {
         statStripClassName="platform-marketplace-stat-strip--compact"
         disableHeroImageMotion
         brandLedEntranceAnimation={false}
-        primaryCta={{ href: '/auth/register?type=partner', label: 'List as B2B Partner' }}
+        primaryCta={
+          user?.role === 'PARTNER'
+            ? { href: '/partner/catalog/new', label: 'Add Listing' }
+            : { href: '/auth/register?type=partner', label: 'List as B2B Partner' }
+        }
         secondaryCta={{ href: '/buyer/rfqs/new', label: 'Post Drone Requirement (RFQ) →' }}
         trustChips={[
           { iconClass: 'ph ph-fill ph-shield-check', label: 'Verified sellers' },

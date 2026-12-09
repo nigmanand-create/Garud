@@ -38,7 +38,8 @@ export default function RegisterPage() {
 }
 
 function RegisterPageContent() {
-  const { register, user, loading } = useAuth();
+  const { register, user, loading, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
   const [accountType, setAccountType] = useState<AccountType>('MANUFACTURER');
@@ -67,11 +68,23 @@ function RegisterPageContent() {
     [form.password],
   );
 
+  const requestedType = searchParams.get('type');
+  const wantsPartnerRegistration = Boolean(
+    requestedType &&
+      (requestedType.toLowerCase() === 'partner' ||
+        PARTNER_ACCOUNT_TYPES.includes(requestedType.toUpperCase() as AccountType)),
+  );
+
   useEffect(() => {
-    if (!loading && user) {
+    if (loading || !user) return;
+    if (user.role === 'PARTNER') {
+      router.replace('/partner');
+      return;
+    }
+    if (!wantsPartnerRegistration) {
       router.replace('/marketplace');
     }
-  }, [loading, user, router]);
+  }, [loading, user, router, wantsPartnerRegistration]);
 
   useEffect(() => {
     const type = searchParams.get('type');
@@ -129,12 +142,50 @@ function RegisterPageContent() {
     }
   }
 
-  if (loading || user) {
+  if (loading) {
+    return <AuthSessionGate busy message="Checking your session…" />;
+  }
+
+  if (user && (user.role === 'PARTNER' || !wantsPartnerRegistration)) {
+    return <AuthSessionGate busy={false} message="Redirecting…" />;
+  }
+
+  if (user && wantsPartnerRegistration) {
     return (
-      <AuthSessionGate
-        busy={loading}
-        message={loading ? 'Checking your session…' : 'Redirecting…'}
-      />
+      <AuthPage
+        title="Register as a B2B Partner"
+        subtitle="Partner accounts require separate onboarding and verification."
+      >
+        <div className="platform-card platform-auth-card">
+          <p style={{ marginBottom: '0.75rem' }}>
+            You are currently signed in as <strong>{user.email}</strong>.
+          </p>
+          <p className="platform-muted" style={{ marginBottom: '1.25rem' }}>
+            To list products or services as a B2B Partner, please sign out and
+            register a Partner account.
+          </p>
+          <div className="platform-actions">
+            <button
+              type="button"
+              className="platform-btn platform-btn-cta"
+              disabled={signingOut}
+              onClick={async () => {
+                setSigningOut(true);
+                try {
+                  await logout();
+                } finally {
+                  setSigningOut(false);
+                }
+              }}
+            >
+              {signingOut ? 'Signing out…' : 'Sign out & Register as Partner'}
+            </button>
+            <Link href="/marketplace" className="platform-btn platform-btn-secondary">
+              Back to Marketplace
+            </Link>
+          </div>
+        </div>
+      </AuthPage>
     );
   }
 

@@ -8,6 +8,9 @@ import {
 export const HOME_HERO_IMAGE =
   'https://i.ibb.co/tphSghzT/image-3.webp';
 
+export const HOME_HERO_VIDEO =
+  'https://cdn.pixabay.com/video/2022/06/04/119278-717347141_large.mp4';
+
 export const HOME_CONTENT = {
   hero: {
     brandName: 'GarudHub',
@@ -16,7 +19,13 @@ export const HOME_CONTENT = {
     lead: 'Connect global drone technology with India — marketplace, RFQs, training, compliance and projects in one verified B2B hub.',
     primaryCta: { ...HEADER_REGISTER_PARTNER_CTA },
     secondaryCta: { href: '/services', label: 'Explore Services' },
+    enquiryCta: { href: '/enquiry', label: 'Get a Quote' },
     signInCta: { ...HEADER_LOGIN_CTA },
+    videoHeadingLine1: 'Shaping the future',
+    videoHeadingLine2: 'of drone technology.',
+    videoSub:
+      'We connect buyers, pilots and service providers across one accountable drone ecosystem.',
+    videoTag: 'Buy · Train · Maintain.',
     imageAlt: 'Enterprise drone solutions across industries in India',
     trustChips: [
       { iconClass: 'ph ph-fill ph-shield-check', label: 'Verified B2B partners' },

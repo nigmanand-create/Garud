@@ -2,13 +2,15 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import {
+  Prisma,
   User,
   VerificationStatus,
   AccountType,
@@ -35,6 +37,7 @@ import { JwtPayload } from './types/auth.types';
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private readonly accessExpiresIn: string;
   private readonly refreshExpiresIn: string;
   private readonly refreshSecret: string;
@@ -157,42 +160,100 @@ export class AuthService {
     }
 
     const tokenHash = this.hashToken(refreshToken);
-    const stored = await this.prisma.refreshToken.findFirst({
-      where: {
-        id: payload.jti,
-        userId: payload.sub,
-        tokenHash,
-        revokedAt: null,
-        expiresAt: { gt: new Date() },
-      },
+    const now = new Date();
+
+    const outcome = await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.refreshToken.updateMany({
+        where: {
+          id: payload.jti,
+          userId: payload.sub,
+          tokenHash,
+          revokedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { revokedAt: now },
+      });
+
+      if (consumed.count !== 1) {
+        const existing = await tx.refreshToken.findUnique({
+          where: { id: payload.jti },
+          select: { id: true, userId: true, tokenHash: true, revokedAt: true, familyId: true },
+        });
+        const isReuse = Boolean(
+          existing &&
+            existing.userId === payload.sub &&
+            existing.tokenHash === tokenHash &&
+            existing.revokedAt !== null,
+        );
+        return {
+          ok: false as const,
+          isReuse,
+          familyId: existing?.familyId ?? null,
+        };
+      }
+
+      const consumedRecord = await tx.refreshToken.findUnique({
+        where: { id: payload.jti },
+        select: { familyId: true },
+      });
+
+      const user = await tx.user.findUnique({
+        where: { id: payload.sub },
+        include: { organization: true },
+      });
+      if (!user || user.deletedAt || user.disabledAt) {
+        throw new UnauthorizedException('Invalid refresh token');
+      }
+
+      const tokens = await this.issueTokens(
+        user,
+        consumedRecord?.familyId ?? undefined,
+        tx,
+      );
+      return { ok: true as const, tokens };
     });
-    if (!stored) {
+
+    if (!outcome.ok) {
+      if (outcome.isReuse) {
+        this.logger.warn(
+          `Refresh token reuse detected for user ${payload.sub} (family ${outcome.familyId ?? 'legacy'})`,
+        );
+        if (outcome.familyId) {
+          await this.prisma.refreshToken.updateMany({
+            where: {
+              userId: payload.sub,
+              familyId: outcome.familyId,
+              revokedAt: null,
+            },
+            data: { revokedAt: new Date() },
+          });
+        }
+      }
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    await this.prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: { revokedAt: new Date() },
-    });
-
-    const user = await this.prisma.user.findUnique({
-      where: { id: payload.sub },
-      include: { organization: true },
-    });
-    if (!user || user.deletedAt || user.disabledAt) {
-      throw new UnauthorizedException('Invalid refresh token');
-    }
-
-    return this.issueTokens(user);
+    return outcome.tokens;
   }
 
-  async logout(userId: string, dto: RefreshTokenDto): Promise<void> {
+  async logout(userId: string | null, dto: RefreshTokenDto): Promise<void> {
     const refreshToken = dto.refreshToken?.trim();
     if (!refreshToken) return;
+    let payload: { sub?: string; jti?: string };
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.refreshSecret,
+        ignoreExpiration: true,
+      });
+    } catch {
+      return;
+    }
+    if (!payload.sub || !payload.jti) return;
+    if (userId && payload.sub !== userId) return;
     const tokenHash = this.hashToken(refreshToken);
     await this.prisma.refreshToken.updateMany({
       where: {
-        userId,
+        id: payload.jti,
+        userId: payload.sub,
         tokenHash,
         revokedAt: null,
       },
@@ -398,7 +459,11 @@ export class AuthService {
         verificationStatus: VerificationStatus;
       } | null;
     },
+    familyId?: string,
+    tx?: Prisma.TransactionClient,
   ): Promise<AuthTokensResponse> {
+    const db = tx ?? this.prisma;
+    const effectiveFamilyId = familyId ?? randomUUID();
     const accessPayload: JwtPayload = {
       sub: user.id,
       email: user.email,
@@ -408,8 +473,9 @@ export class AuthService {
       verification: user.organization?.verificationStatus,
     };
 
-    const refreshRecord = await this.prisma.refreshToken.create({
+    const refreshRecord = await db.refreshToken.create({
       data: {
+        familyId: effectiveFamilyId,
         tokenHash: 'pending',
         userId: user.id,
         expiresAt: this.refreshExpiryDate(),
@@ -424,7 +490,7 @@ export class AuthService {
       },
     );
 
-    await this.prisma.refreshToken.update({
+    await db.refreshToken.update({
       where: { id: refreshRecord.id },
       data: { tokenHash: this.hashToken(refreshToken) },
     });

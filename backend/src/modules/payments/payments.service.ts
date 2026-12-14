@@ -14,6 +14,7 @@ import {
   OrderStatus,
   PaymentGateway,
   PaymentStatus,
+  Prisma,
   TransactionStatus,
   UserRole,
 } from '@prisma/client';
@@ -449,23 +450,36 @@ export class PaymentsService {
         );
       }
 
-      const createdTx = await tx.paymentTransaction.create({
-        data: {
-          orderId: order.id,
-          gateway: PaymentGateway.BANK_TRANSFER_NEFT_RTGS,
-          utrNumber: cleanUtr,
-          senderBankName: dto.senderBankName?.trim(),
-          amountInr: order.totalInr,
-          currency: 'INR',
-          status: TransactionStatus.PROCESSING,
-          paymentMethod: 'neft_rtgs_wire',
-          metadata: {
-            submittedByUserId: userId,
-            notes: dto.notes?.trim(),
-            submittedAt: new Date().toISOString(),
+      let createdTx;
+      try {
+        createdTx = await tx.paymentTransaction.create({
+          data: {
+            orderId: order.id,
+            gateway: PaymentGateway.BANK_TRANSFER_NEFT_RTGS,
+            utrNumber: cleanUtr,
+            senderBankName: dto.senderBankName?.trim(),
+            amountInr: order.totalInr,
+            currency: 'INR',
+            status: TransactionStatus.PROCESSING,
+            paymentMethod: 'neft_rtgs_wire',
+            metadata: {
+              submittedByUserId: userId,
+              notes: dto.notes?.trim(),
+              submittedAt: new Date().toISOString(),
+            },
           },
-        },
-      });
+        });
+      } catch (err) {
+        if (
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          err.code === 'P2002'
+        ) {
+          throw new ConflictException(
+            'This bank transfer reference (UTR) has already been submitted or processed.',
+          );
+        }
+        throw err;
+      }
 
       return {
         success: true,

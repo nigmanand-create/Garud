@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { apiRequest, getApiBase } from '@/lib/api/client';
+import { getAccessToken } from '@/lib/api/auth-storage';
 import { RequireAuth } from '@/components/platform/AuthProvider';
 import { PlatformPageHeader } from '@/components/platform/PlatformPageHeader';
 import { StatusBadge } from '@/components/platform/StatusBadge';
@@ -38,6 +39,8 @@ function BuyerOrderDetailInner() {
   );
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showBankDetails, setShowBankDetails] = useState(false);
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+  const [receiptError, setReceiptError] = useState<string | null>(null);
 
   function loadOrder() {
     apiRequest<OrderDetail>(`/buyer/orders/${id}`, { auth: true })
@@ -244,16 +247,57 @@ function BuyerOrderDetailInner() {
                   ✓ Order settlement completed in full. The vendor has been notified to proceed with dispatch & fulfillment.
                 </p>
                 <p className="platform-text-sm platform-mt-sm">
-                  <a
-                    href={`${getApiBase()}/buyer/orders/${id}/receipt.html`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
                     className="platform-link-btn"
+                    disabled={downloadingReceipt}
+                    onClick={async () => {
+                      setReceiptError(null);
+                      setDownloadingReceipt(true);
+                      try {
+                        const token = getAccessToken();
+                        const res = await fetch(
+                          `${getApiBase()}/buyer/orders/${id}/receipt.html`,
+                          {
+                            credentials: 'include',
+                            headers: token
+                              ? { Authorization: `Bearer ${token}` }
+                              : undefined,
+                          },
+                        );
+                        if (!res.ok) {
+                          const data = (await res
+                            .json()
+                            .catch(() => null)) as { message?: string } | null;
+                          setReceiptError(
+                            data?.message ||
+                              'Unable to generate GST receipt for this order.',
+                          );
+                          return;
+                        }
+                        const html = await res.text();
+                        const blob = new Blob([html], { type: 'text/html' });
+                        const url = URL.createObjectURL(blob);
+                        window.open(url, '_blank', 'noopener,noreferrer');
+                        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+                      } catch {
+                        setReceiptError('Unable to download GST receipt right now.');
+                      } finally {
+                        setDownloadingReceipt(false);
+                      }
+                    }}
                   >
-                    Download GST receipt (HTML)
-                  </a>
+                    {downloadingReceipt
+                      ? 'Preparing GST receipt…'
+                      : 'Download GST receipt (HTML)'}
+                  </button>
                   <span className="platform-muted"> · GSTIN, HSN &amp; tax as recorded</span>
                 </p>
+                {receiptError && (
+                  <p className="platform-error platform-text-sm platform-mt-sm" role="alert">
+                    {receiptError}
+                  </p>
+                )}
               </>
             ) : order.paymentStatus === 'PENDING' ? (
               order.codPaymentPending ? (

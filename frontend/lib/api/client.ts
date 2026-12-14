@@ -57,9 +57,58 @@ async function refreshAccessToken(): Promise<boolean> {
   return true;
 }
 
+const REFRESH_LOCK_NAME = 'garud_auth_refresh';
+const REFRESH_TIMESTAMP_KEY = 'garud_auth_refreshed_at';
+const CROSS_TAB_FRESH_WINDOW_MS = 5000;
+
+function readRecentCrossTabRefresh(sinceMs: number): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const raw = window.localStorage.getItem(REFRESH_TIMESTAMP_KEY);
+    if (!raw) return false;
+    const ts = Number(raw);
+    return Number.isFinite(ts) && ts >= sinceMs && Date.now() - ts < CROSS_TAB_FRESH_WINDOW_MS;
+  } catch {
+    return false;
+  }
+}
+
+function recordCrossTabRefresh(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(REFRESH_TIMESTAMP_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage errors (e.g. private mode quota)
+  }
+}
+
+async function runCrossTabCoordinatedRefresh(): Promise<boolean> {
+  const startedAt = Date.now();
+  const locks =
+    typeof navigator !== 'undefined' && typeof navigator.locks?.request === 'function'
+      ? navigator.locks
+      : null;
+
+  if (!locks) {
+    const ok = await refreshAccessToken();
+    if (ok) recordCrossTabRefresh();
+    return ok;
+  }
+
+  return locks.request(REFRESH_LOCK_NAME, async () => {
+    // Another tab may have already rotated the refresh cookie while we waited on the lock.
+    if (readRecentCrossTabRefresh(startedAt - 1000)) {
+      return true;
+    }
+    const ok = await refreshAccessToken();
+    if (ok) recordCrossTabRefresh();
+    return ok;
+  });
+}
+
 async function ensureRefreshed(): Promise<boolean> {
   if (!refreshPromise) {
-    refreshPromise = refreshAccessToken().finally(() => {
+    refreshPromise = runCrossTabCoordinatedRefresh().finally(() => {
       refreshPromise = null;
     });
   }

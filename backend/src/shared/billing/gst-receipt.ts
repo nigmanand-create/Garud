@@ -177,7 +177,7 @@ export function renderOrderReceiptHtml(data: OrderReceiptData): string {
   const body = `
   <h1>GST receipt — order</h1>
   <p class="muted">Receipt ${escapeHtml(data.receiptNo)} · ${escapeHtml(data.issuedAt)}</p>
-  <p><strong>Buyer:</strong> ${escapeHtml(data.buyerCompany)} · GSTIN ${escapeHtml(data.buyerGstin ?? '')}</p>
+  <p><strong>Buyer:</strong> ${escapeHtml(data.buyerCompany)} · GSTIN ${escapeHtml(data.buyerGstin ?? 'Unregistered (B2C)')}</p>
   <p><strong>Seller:</strong> ${escapeHtml(data.vendorCompany)} · GSTIN ${escapeHtml(data.vendorGstin ?? '')}</p>
   <p class="muted">Place of supply / billing address</p>
   <ul>${addrLines}</ul>

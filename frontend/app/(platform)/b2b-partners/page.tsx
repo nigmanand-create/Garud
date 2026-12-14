@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useAuth } from '@/components/platform/AuthProvider';
 
 type PartnerModel = {
   id: string;
@@ -107,6 +108,8 @@ const PARTNERSHIP_MODELS: PartnerModel[] = [
 ];
 
 export default function B2bPartnersPage() {
+  const { user } = useAuth();
+
   return (
     <div className="platform-marketing-page">
       <section className="platform-b2b-hero">
@@ -120,12 +123,27 @@ export default function B2bPartnersPage() {
             Whether you manufacture certified UAVs, supply propulsion hardware, provide DGCA training, or offer regional repair — GarudHub connects you with active commercial demand.
           </p>
           <div className="platform-b2b-hero__actions">
-            <Link href="/auth/register?type=partner" className="platform-btn platform-btn-cta">
-              Register as partner
-            </Link>
-            <Link href="/auth/login/partner" className="platform-btn-hero-secondary">
-              Sign in
-            </Link>
+            {user?.role === 'PARTNER' ? (
+              <>
+                <Link href="/partner" className="platform-btn platform-btn-cta">
+                  Partner Dashboard
+                </Link>
+                <Link href="/partner/catalog/new" className="platform-btn-hero-secondary">
+                  Add Listing
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/auth/register?type=partner" className="platform-btn platform-btn-cta">
+                  Register as partner
+                </Link>
+                {!user && (
+                  <Link href="/auth/login/partner" className="platform-btn-hero-secondary">
+                    Sign in
+                  </Link>
+                )}
+              </>
+            )}
           </div>
         </div>
       </section>

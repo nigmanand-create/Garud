@@ -118,6 +118,7 @@ model OtpChallenge {
 
 model RefreshToken {
   id        String    @id @default(uuid())
+  familyId  String?   @map("family_id")
   tokenHash String    @map("token_hash")
   userId    String    @map("user_id")
   expiresAt DateTime  @map("expires_at")
@@ -127,6 +128,7 @@ model RefreshToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([familyId])
   @@map("refresh_tokens")
 }
 

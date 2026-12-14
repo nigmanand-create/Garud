@@ -286,6 +286,7 @@ function DetailInner() {
   const [message, setMessage] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [declining, setDeclining] = useState(false);
+  const [revising, setRevising] = useState(false);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
   const [quote, setQuote] = useState({
     priceInr: '',
@@ -360,10 +361,11 @@ function DetailInner() {
         },
       );
       setSubmittedQuotation(created);
+      setRevising(false);
       const { invite: refreshed, quotation } = await loadPartnerRfqDetail(id);
       setInvite(refreshed);
       if (quotation) setSubmittedQuotation(quotation);
-      setMessage('Quotation submitted.');
+      setMessage(revising ? 'Revised quotation submitted.' : 'Quotation submitted.');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Submit failed');
     } finally {
@@ -396,16 +398,26 @@ function DetailInner() {
     }
   }
 
-  const canRespond =
+  const canReviseRejected = Boolean(
     invite &&
-    invite.rfq.status === 'OPEN' &&
-    invite.status !== 'DECLINED' &&
-    invite.status !== 'QUOTED';
+      invite.rfq.status === 'OPEN' &&
+      invite.status !== 'DECLINED' &&
+      submittedQuotation?.status === 'REJECTED',
+  );
 
-  const showQuotationSummary =
+  const canRespond = Boolean(
     invite &&
-    (invite.status === 'QUOTED' || submittedQuotation) &&
-    invite.status !== 'DECLINED';
+      invite.rfq.status === 'OPEN' &&
+      invite.status !== 'DECLINED' &&
+      (invite.status !== 'QUOTED' || revising),
+  );
+
+  const showQuotationSummary = Boolean(
+    invite &&
+      (invite.status === 'QUOTED' || submittedQuotation) &&
+      invite.status !== 'DECLINED' &&
+      !revising,
+  );
 
   const isListingLinked = Boolean(invite?.rfq.listingId);
 
@@ -605,23 +617,73 @@ function DetailInner() {
                     >
                       {submitting ? 'Submitting…' : 'Submit quote'}
                     </button>
-                    <button
-                      type="button"
-                      className="platform-btn platform-btn-secondary platform-btn-full"
-                      disabled={declining}
-                      onClick={decline}
-                    >
-                      {declining ? 'Declining…' : 'Decline RFQ'}
-                    </button>
+                    {revising ? (
+                      <button
+                        type="button"
+                        className="platform-btn platform-btn-secondary platform-btn-full"
+                        onClick={() => setRevising(false)}
+                      >
+                        Cancel
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="platform-btn platform-btn-secondary platform-btn-full"
+                        disabled={declining}
+                        onClick={decline}
+                      >
+                        {declining ? 'Declining…' : 'Decline RFQ'}
+                      </button>
+                    )}
                   </div>
                 </fieldset>
                 </form>
               )}
               {showQuotationSummary && submittedQuotation && (
-                <QuotationSummary
-                  quotation={submittedQuotation}
-                  hideTechnicalSpecs={isListingLinked}
-                />
+                <>
+                  <QuotationSummary
+                    quotation={submittedQuotation}
+                    hideTechnicalSpecs={isListingLinked}
+                  />
+                  {canReviseRejected && (
+                    <div className="platform-card">
+                      <button
+                        type="button"
+                        className="platform-btn platform-btn-cta platform-btn-full"
+                        onClick={() => {
+                          setQuote({
+                            priceInr:
+                              submittedQuotation.priceInr != null
+                                ? String(submittedQuotation.priceInr)
+                                : '',
+                            leadTimeDays:
+                              submittedQuotation.leadTimeDays != null
+                                ? String(submittedQuotation.leadTimeDays)
+                                : '',
+                            notes: submittedQuotation.notes ?? '',
+                            quotedPayloadKg:
+                              submittedQuotation.quotedPayloadKg != null
+                                ? String(submittedQuotation.quotedPayloadKg)
+                                : '',
+                            quotedEnduranceMin:
+                              submittedQuotation.quotedEnduranceMin != null
+                                ? String(submittedQuotation.quotedEnduranceMin)
+                                : '',
+                            dgcaModelNumber:
+                              submittedQuotation.dgcaModelNumber ?? '',
+                            warrantyMonths:
+                              submittedQuotation.warrantyMonths != null
+                                ? String(submittedQuotation.warrantyMonths)
+                                : '',
+                          });
+                          setRevising(true);
+                        }}
+                      >
+                        Submit revised quote
+                      </button>
+                    </div>
+                  )}
+                </>
               )}
               {showQuotationSummary && !submittedQuotation && (
                 <div className="platform-card">

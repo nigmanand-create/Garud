@@ -247,45 +247,54 @@ export function OrderProgressStepper({ order }: OrderProgressStepperProps) {
       </div>
 
       {/* Stepper Graphic */}
-      <div style={{ position: 'relative', margin: '1rem 0 0.5rem' }}>
-        {/* Background track line */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 20,
-            left: '5%',
-            right: '5%',
-            height: 4,
-            background: '#e2e8f0',
-            borderRadius: 2,
-            zIndex: 1,
-          }}
-        />
+      <div
+        className="platform-table-wrap"
+        style={{
+          position: 'relative',
+          margin: '1rem 0 0.5rem',
+          overflowX: 'auto',
+          WebkitOverflowScrolling: 'touch',
+        }}
+      >
+        <div style={{ position: 'relative', minWidth: 540, padding: '0.25rem 0 0.5rem' }}>
+          {/* Background track line */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 20,
+              left: '5%',
+              right: '5%',
+              height: 4,
+              background: '#e2e8f0',
+              borderRadius: 2,
+              zIndex: 1,
+            }}
+          />
 
-        {/* Active progress fill line */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 20,
-            left: '5%',
-            width: `${progressPercent * 0.9}%`,
-            height: 4,
-            background: 'linear-gradient(90deg, #2f5233 0%, #16a34a 100%)',
-            borderRadius: 2,
-            zIndex: 2,
-            transition: 'width 0.4s ease-in-out',
-          }}
-        />
+          {/* Active progress fill line */}
+          <div
+            style={{
+              position: 'absolute',
+              top: 20,
+              left: '5%',
+              width: `${progressPercent * 0.9}%`,
+              height: 4,
+              background: 'linear-gradient(90deg, #2f5233 0%, #16a34a 100%)',
+              borderRadius: 2,
+              zIndex: 2,
+              transition: 'width 0.4s ease-in-out',
+            }}
+          />
 
-        {/* Steps Grid */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${steps.length}, 1fr)`,
-            position: 'relative',
-            zIndex: 3,
-          }}
-        >
+          {/* Steps Grid */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: `repeat(${steps.length}, 1fr)`,
+              position: 'relative',
+              zIndex: 3,
+            }}
+          >
           {steps.map((step, idx) => {
             const isCompleted = step.isComplete;
             const isCurrent = step.isCurrent;
@@ -391,6 +400,7 @@ export function OrderProgressStepper({ order }: OrderProgressStepperProps) {
               </div>
             );
           })}
+        </div>
         </div>
       </div>
     </div>

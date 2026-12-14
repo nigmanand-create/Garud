@@ -179,7 +179,7 @@ describe('GovService', () => {
 
   it('keeps admin bid list sealed before closing date', async () => {
     prismaMock.govOpportunityBid.count.mockResolvedValue(3);
-    const closing = new Date('2026-12-01T00:00:00Z');
+    const closing = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const res = await service.listBidsForAdmin('g1', closing);
     expect(res.sealed).toBe(true);
     expect(res.bidCount).toBe(3);

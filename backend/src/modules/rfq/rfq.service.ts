@@ -518,8 +518,16 @@ export class RfqService {
             quotations: {
               where: {
                 vendorOrganizationId: org.id,
-                status: QuotationStatus.SUBMITTED,
+                status: {
+                  in: [
+                    QuotationStatus.SUBMITTED,
+                    QuotationStatus.ACCEPTED,
+                    QuotationStatus.REJECTED,
+                  ],
+                },
               },
+              orderBy: { createdAt: 'desc' },
+              take: 1,
             },
           },
         },
@@ -552,6 +560,20 @@ export class RfqService {
                 priceOnRequest: true,
                 priceInr: true,
               },
+            },
+            quotations: {
+              where: {
+                vendorOrganizationId: org.id,
+                status: {
+                  in: [
+                    QuotationStatus.SUBMITTED,
+                    QuotationStatus.ACCEPTED,
+                    QuotationStatus.REJECTED,
+                  ],
+                },
+              },
+              orderBy: { createdAt: 'desc' },
+              take: 1,
             },
           },
         },

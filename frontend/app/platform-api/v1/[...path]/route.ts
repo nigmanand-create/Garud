@@ -1,9 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isProxyCsrfAllowed } from '@/lib/security/csrf';
 
 const BACKEND = process.env.BACKEND_URL ?? 'http://127.0.0.1:3000';
 
 async function proxy(request: NextRequest, pathSegments: string[]) {
   const path = pathSegments.join('/');
+  const cookieHeader = request.headers.get('cookie') ?? '';
+  const hasAuthCookie = /(?:^|;\s*)garud_(?:access|refresh)=/.test(cookieHeader);
+  const authHeader = request.headers.get('authorization');
+  const hasBearerAuth = Boolean(authHeader?.startsWith('Bearer '));
+
+  const csrf = isProxyCsrfAllowed({
+    method: request.method,
+    path,
+    requestOrigin: request.nextUrl.origin,
+    originHeader: request.headers.get('origin'),
+    refererHeader: request.headers.get('referer'),
+    hasAuthCookie,
+    hasBearerAuth,
+  });
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { statusCode: 403, message: csrf.reason },
+      { status: 403 },
+    );
+  }
   const url = new URL(`${BACKEND}/api/v1/${path}`);
   request.nextUrl.searchParams.forEach((value, key) => {
     url.searchParams.set(key, value);
@@ -16,6 +37,10 @@ async function proxy(request: NextRequest, pathSegments: string[]) {
   if (cookie) headers.set('Cookie', cookie);
   const contentType = request.headers.get('content-type');
   if (contentType) headers.set('Content-Type', contentType);
+  const originHeader = request.headers.get('origin');
+  if (originHeader) headers.set('Origin', originHeader);
+  const refererHeader = request.headers.get('referer');
+  if (refererHeader) headers.set('Referer', refererHeader);
 
   // Correlation id: Nest reuses a well-formed inbound id (and echoes it back), else mints one.
   const requestId = request.headers.get('x-request-id');

@@ -120,7 +120,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const refreshToken = readRefreshTokenFromRequest(req, dto.refreshToken);
+    const refreshToken = readRefreshTokenFromRequest(req, dto?.refreshToken);
     const tokens = await this.authService.refresh({
       refreshToken: refreshToken ?? '',
     });
@@ -129,18 +129,15 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(204)
-  @UseGuards(JwtAuthGuard)
-  @ApiBearerAuth(BEARER_AUTH_NAME)
-  @ApiOperation({ summary: 'Revoke refresh token' })
+  @ApiOperation({ summary: 'Revoke refresh token and clear session cookies' })
   @ApiNoContentResponse()
   async logout(
-    @CurrentUser() user: AuthenticatedUser,
     @Body() dto: RefreshTokenDto,
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const refreshToken = readRefreshTokenFromRequest(req, dto.refreshToken);
-    await this.authService.logout(user.userId, {
+    const refreshToken = readRefreshTokenFromRequest(req, dto?.refreshToken);
+    await this.authService.logout(null, {
       refreshToken: refreshToken ?? '',
     });
     clearAuthSession(res, this.config);

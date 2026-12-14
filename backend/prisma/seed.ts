@@ -245,7 +245,7 @@ async function seedDemoOrders() {
         create: [
           {
             gateway: PaymentGateway.BANK_TRANSFER_NEFT_RTGS,
-            utrNumber: 'HDFC261012984102',
+            utrNumber: 'SEED-CONFIRMED-PO-2026-001',
             senderBankName: 'HDFC Bank Ltd',
             amountInr: total,
             status: TransactionStatus.SUCCESS,

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -15,11 +16,13 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
   createReadStream,
   existsSync,
+  lstatSync,
   mkdirSync,
+  realpathSync,
   unlinkSync,
   writeFileSync,
 } from 'fs';
-import { join } from 'path';
+import { dirname, isAbsolute, join, normalize, resolve, sep } from 'path';
 import type { ReadStream } from 'fs';
 import { Readable } from 'stream';
 
@@ -40,15 +43,22 @@ export interface UploadStoragePort {
 @Injectable()
 export class LocalUploadStorage implements UploadStoragePort {
   private readonly root: string;
+  private readonly rootReal: string;
 
   constructor(config: ConfigService) {
-    this.root = config.get<string>('UPLOAD_DIR', './uploads');
+    this.root = resolve(config.get<string>('UPLOAD_DIR', './uploads'));
     mkdirSync(this.root, { recursive: true });
+    this.rootReal = realpathSync(this.root);
   }
 
   async write(key: string, buffer: Buffer): Promise<StoredObject> {
     const absolute = this.absolutePathForKey(key);
-    mkdirSync(join(absolute, '..'), { recursive: true });
+    const parent = dirname(absolute);
+    mkdirSync(parent, { recursive: true });
+    this.assertNoSymlinkEscape(parent);
+    if (existsSync(absolute) && lstatSync(absolute).isSymbolicLink()) {
+      throw new BadRequestException('Invalid storage key');
+    }
     writeFileSync(absolute, buffer);
     return { key };
   }
@@ -58,16 +68,52 @@ export class LocalUploadStorage implements UploadStoragePort {
     if (!existsSync(absolute)) {
       throw new ServiceUnavailableException('Upload file missing on disk');
     }
+    this.assertNoSymlinkEscape(absolute);
     return createReadStream(absolute);
   }
 
   async delete(key: string): Promise<void> {
     const absolute = this.absolutePathForKey(key);
-    if (existsSync(absolute)) unlinkSync(absolute);
+    if (existsSync(absolute)) {
+      this.assertNoSymlinkEscape(absolute);
+      unlinkSync(absolute);
+    }
   }
 
   absolutePathForKey(key: string): string {
-    return join(this.root, key);
+    if (typeof key !== 'string') {
+      throw new BadRequestException('Invalid storage key');
+    }
+    const trimmed = key.trim();
+    if (!trimmed || trimmed.includes('\0')) {
+      throw new BadRequestException('Invalid storage key');
+    }
+    const unixified = trimmed.replace(/\\/g, '/');
+    if (unixified.startsWith('/') || /^[A-Za-z]:/.test(unixified) || isAbsolute(trimmed)) {
+      throw new BadRequestException('Invalid storage key');
+    }
+    const normalized = normalize(unixified).replace(/^(\.\/)+/, '');
+    if (
+      !normalized ||
+      normalized === '.' ||
+      normalized === '..' ||
+      normalized.startsWith(`..${sep}`) ||
+      normalized.split(/[\/]/).includes('..')
+    ) {
+      throw new BadRequestException('Invalid storage key');
+    }
+    const resolved = resolve(this.root, normalized);
+    if (!resolved.startsWith(this.root + sep)) {
+      throw new BadRequestException('Invalid storage key');
+    }
+    return resolved;
+  }
+
+  private assertNoSymlinkEscape(targetPath: string): void {
+    const real = realpathSync(targetPath);
+    if (real !== this.rootReal && !real.startsWith(this.rootReal + sep)) {
+      throw new BadRequestException('Invalid storage key');
+    }
   }
 }
 
@@ -87,13 +133,14 @@ export class S3UploadStorage implements UploadStoragePort {
     this.bucket = bucket;
     const region = config.get<string>('S3_REGION', 'ap-south-1');
     const endpoint = config.get<string>('S3_ENDPOINT')?.trim();
+    const accessKeyId = config.get<string>('S3_ACCESS_KEY_ID')?.trim();
+    const secretAccessKey = config.get<string>('S3_SECRET_ACCESS_KEY')?.trim();
     this.client = new S3Client({
       region,
       ...(endpoint ? { endpoint, forcePathStyle: true } : {}),
-      credentials: {
-        accessKeyId: config.get<string>('S3_ACCESS_KEY_ID', ''),
-        secretAccessKey: config.get<string>('S3_SECRET_ACCESS_KEY', ''),
-      },
+      ...(accessKeyId && secretAccessKey
+        ? { credentials: { accessKeyId, secretAccessKey } }
+        : {}),
     });
     this.logger.log(`Upload storage: S3 bucket ${bucket}`);
   }
@@ -162,9 +209,16 @@ export class S3UploadStorage implements UploadStoragePort {
 export const UPLOAD_STORAGE = 'UPLOAD_STORAGE';
 
 export function uploadStorageFactory(config: ConfigService): UploadStoragePort {
-  const mode = (config.get<string>(UPLOAD_STORAGE) ?? 'local').toLowerCase();
+  const mode = (config.get<string>('UPLOAD_STORAGE') ?? 'local')
+    .trim()
+    .toLowerCase();
   if (mode === 's3' || mode === 'r2') {
     return new S3UploadStorage(config);
+  }
+  if (config.get<string>('NODE_ENV') === 'production') {
+    throw new ServiceUnavailableException(
+      'Local upload storage is disabled in production; set UPLOAD_STORAGE=s3 or r2',
+    );
   }
   return new LocalUploadStorage(config);
 }

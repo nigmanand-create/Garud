@@ -191,10 +191,15 @@ class EnvironmentVariables {
   @IsString()
   CRM_WEBHOOK_RETRY_DELAY_MS?: string;
 
-  /** Public web origin used in email deep links, e.g. https://garudhub.me */
+  /** Public web origin used in email deep links and CSRF allowlist, e.g. https://garudhub.me */
   @IsOptional()
   @IsString()
   PUBLIC_APP_URL?: string;
+
+  /** Comma-separated exact origins allowed for CSRF/CORS, e.g. https://www.garudhub.me */
+  @IsOptional()
+  @IsString()
+  ALLOWED_ORIGINS?: string;
 
   /** Google OAuth web client (Login with Google) */
   @IsOptional()
@@ -221,6 +226,66 @@ function isWeakSecret(value: string): boolean {
     return true;
   }
   return WEAK_SECRET_MARKERS.some((marker) => normalized.includes(marker));
+}
+
+function validateExactOriginValue(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === 'null' || trimmed.includes('*')) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    if (parsed.pathname !== '/' || parsed.search !== '' || parsed.hash !== '') {
+      return null;
+    }
+    if (trimmed.replace(/\/$/, '') !== parsed.origin) {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+function assertOriginConfig(config: EnvironmentVariables): void {
+  const errors: string[] = [];
+  const publicUrl = config.PUBLIC_APP_URL?.trim();
+
+  if (config.NODE_ENV === NodeEnvironment.Production && !publicUrl) {
+    errors.push(
+      'PUBLIC_APP_URL is required in production (e.g. https://garudhub.me)',
+    );
+  }
+
+  if (publicUrl && !validateExactOriginValue(publicUrl)) {
+    errors.push(
+      'PUBLIC_APP_URL must be an exact http(s) origin without wildcards, credentials, paths, or query strings',
+    );
+  }
+
+  if (
+    config.ALLOWED_ORIGINS !== undefined &&
+    config.ALLOWED_ORIGINS.trim() !== ''
+  ) {
+    const entries = config.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
+    for (const entry of entries) {
+      if (!entry || !validateExactOriginValue(entry)) {
+        errors.push(
+          `ALLOWED_ORIGINS contains an invalid origin "${entry}" (expected exact http(s) origin without wildcards or paths)`,
+        );
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    throw new Error(`Environment validation failed:\n- ${errors.join('\n- ')}`);
+  }
 }
 
 function assertCrmWebhook(config: EnvironmentVariables): void {
@@ -256,6 +321,36 @@ function assertProductionSecrets(config: EnvironmentVariables): void {
   }
 
   const errors: string[] = [];
+
+  const uploadStorage = config.UPLOAD_STORAGE?.trim().toLowerCase();
+  if (uploadStorage !== 's3' && uploadStorage !== 'r2') {
+    errors.push(
+      'UPLOAD_STORAGE must be "s3" or "r2" in production (local disk storage is disallowed)',
+    );
+  } else {
+    if (!config.S3_BUCKET?.trim()) {
+      errors.push(
+        'S3_BUCKET is required in production when UPLOAD_STORAGE is s3/r2',
+      );
+    }
+    if (!config.S3_REGION?.trim()) {
+      errors.push(
+        'S3_REGION is required in production when UPLOAD_STORAGE is s3/r2',
+      );
+    }
+    const keyId = config.S3_ACCESS_KEY_ID?.trim();
+    const secretKey = config.S3_SECRET_ACCESS_KEY?.trim();
+    const useIamRole = process.env.S3_USE_IAM_ROLE === 'true';
+    if ((keyId && !secretKey) || (!keyId && secretKey)) {
+      errors.push(
+        'S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY must both be set together',
+      );
+    } else if (!keyId && !secretKey && !useIamRole) {
+      errors.push(
+        'S3 credentials are required in production (set S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, or S3_USE_IAM_ROLE=true)',
+      );
+    }
+  }
 
   if (isWeakSecret(config.JWT_ACCESS_SECRET)) {
     errors.push(
@@ -326,6 +421,7 @@ export function validateEnv(
     );
   }
 
+  assertOriginConfig(validated);
   assertCrmWebhook(validated);
   assertProductionSecrets(validated);
   return config;

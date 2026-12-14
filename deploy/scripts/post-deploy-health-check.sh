@@ -8,7 +8,7 @@
 set -euo pipefail
 
 BASE_URL="${BASE_URL:-http://127.0.0.1:3001}"
-API_HEALTH_URL="${API_HEALTH_URL:-${BASE_URL%/}/platform-api/v1/health}"
+API_HEALTH_URL="${API_HEALTH_URL:-${BASE_URL%/}/platform-api/v1/health/ready}"
 TIMEOUT_SEC="${HEALTH_CHECK_TIMEOUT_SEC:-30}"
 RETRIES="${HEALTH_CHECK_RETRIES:-5}"
 SLEEP_SEC="${HEALTH_CHECK_SLEEP_SEC:-3}"
@@ -19,7 +19,7 @@ echo "    URL: $API_HEALTH_URL"
 attempt=1
 while (( attempt <= RETRIES )); do
   if body="$(curl -fsS --max-time "$TIMEOUT_SEC" "$API_HEALTH_URL" 2>/dev/null)"; then
-    if echo "$body" | grep -q '"status"[[:space:]]*:[[:space:]]*"ok"'; then
+    if echo "$body" | grep -q '"status"[[:space:]]*:[[:space:]]*"ready"'; then
       echo "OK (attempt $attempt): $body"
       exit 0
     fi

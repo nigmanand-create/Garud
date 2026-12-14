@@ -5,6 +5,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.validation';
 import { throttleLimit, throttleTtl } from './config/throttle.config';
 import { RequestIdMiddleware } from './shared/logging/request-id.middleware';
+import { CsrfOriginMiddleware } from './shared/guards/csrf-origin';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { AppController } from './app.controller';
 import { PublicPostThrottleGuard } from './shared/guards/public-post-throttle.guard';
@@ -74,6 +75,6 @@ import { UploadStorageModule } from './shared/storage/upload-storage.module';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes('*path');
+    consumer.apply(RequestIdMiddleware, CsrfOriginMiddleware).forRoutes('*path');
   }
 }

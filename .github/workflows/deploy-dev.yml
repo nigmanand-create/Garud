@@ -1,6 +1,7 @@
-# Manual deploy to the dev staging host (Mac + cloudflared tunnel → https://dev.garudhub.me).
+# Deploy to the dev staging host (Mac + cloudflared tunnel → https://dev.garudhub.me).
+# Auto-runs after "Dev CI" succeeds on `dev`, or manually via workflow_dispatch.
 #
-# Wire GitHub repository secrets when ready:
+# Required GitHub repository secrets:
 #   DEV_SSH_HOST, DEV_SSH_USER, DEV_SSH_KEY
 # Optional: DEV_SSH_APP_DIR (default on server: ~/Garud)
 #
@@ -14,9 +15,21 @@ on:
         description: Git ref to deploy (branch or tag)
         required: true
         default: dev
+  workflow_run:
+    workflows: ["Dev CI"]
+    types:
+      - completed
+    branches: [dev]
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
 
 jobs:
   deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
 
     steps:
@@ -38,10 +51,9 @@ jobs:
           username: ${{ secrets.DEV_SSH_USER }}
           key: ${{ secrets.DEV_SSH_KEY }}
           script_stop: true
-          envs: DEPLOY_REF
           script: |
             set -euo pipefail
-            export DEPLOY_REF="${{ github.event.inputs.ref }}"
+            export DEPLOY_REF="${{ github.event_name == 'workflow_dispatch' && github.event.inputs.ref || 'dev' }}"
             APP_DIR="${{ secrets.DEV_SSH_APP_DIR }}"
             if [ -z "$APP_DIR" ]; then APP_DIR="$HOME/Garud"; fi
             export GARUD_APP_DIR="$APP_DIR"

@@ -16,7 +16,7 @@ const groups: { title: string; items: NavItem[] }[] = [
         exact: true,
         icon: 'bi-speedometer2',
       },
-      { href: '/government', label: 'Browse opportunities', icon: 'bi-building' },
+      { href: '/government', label: 'Browse opportunities', exact: true, icon: 'bi-building' },
     ],
   },
   {
@@ -50,6 +50,13 @@ const groups: { title: string; items: NavItem[] }[] = [
 ];
 
 function isActive(pathname: string, item: NavItem): boolean {
+  if (item.href === '/government') {
+    return (
+      pathname === '/government' ||
+      (pathname.startsWith('/government/') &&
+        !pathname.startsWith('/government/dashboard'))
+    );
+  }
   if (item.exact) return pathname === item.href;
   if (item.href.startsWith('/enquiry')) return false;
   if (item.href.startsWith('/services#')) return false;

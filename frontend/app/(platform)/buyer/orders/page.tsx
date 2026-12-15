@@ -14,14 +14,14 @@ import { ApiError } from '@/lib/api/types';
 
 export default function BuyerOrdersPage() {
   return (
-    <RequireAuth roles={['BUYER', 'GOVERNMENT']}>
+    <RequireAuth roles={['BUYER', 'GOVERNMENT']} loginIntent="buyer">
       <BuyerOrdersInner />
     </RequireAuth>
   );
 }
 
 function BuyerOrdersInner() {
-  const [rows, setRows] = useState<OrderListItem[]>([]);
+  const [rows, setRows] = useState<OrderListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,6 +31,8 @@ function BuyerOrdersInner() {
         setError(e instanceof ApiError ? e.message : 'Failed to load orders'),
       );
   }, []);
+
+  const list = rows ?? [];
 
   return (
     <>
@@ -46,8 +48,11 @@ function BuyerOrdersInner() {
       {error && <div className="platform-card platform-error">{error}</div>}
       <DataTable
         className="platform-card"
+        loading={rows === null && !error}
+        loadingLabel="Loading orders…"
+        aria-label="My orders"
         empty={
-          rows.length === 0 && !error ? (
+          rows !== null && list.length === 0 && !error ? (
             <EmptyState
               title="No orders yet"
               description="Place an order from the marketplace cart to see it here."
@@ -55,6 +60,34 @@ function BuyerOrdersInner() {
             />
           ) : undefined
         }
+        mobileCards={list.map((o) => (
+          <article key={o.id} className="platform-card platform-partner-order-card">
+            <div className="platform-partner-order-card-head">
+              <strong className="platform-font-mono platform-text-sm">
+                {o.id.slice(0, 8)}…
+              </strong>
+              <StatusBadge status={o.status} />
+            </div>
+            <p className="platform-text-sm">
+              <strong>{o.vendorCompanyName}</strong>
+            </p>
+            <div className="platform-partner-order-card-meta">
+              <StatusBadge status={o.fulfillmentStatus} />
+              <StatusBadge status={o.paymentStatus} />
+              <span className="platform-muted platform-text-xs">
+                {new Date(o.placedAt).toLocaleDateString('en-IN')}
+              </span>
+            </div>
+            <div className="platform-partner-order-card-foot">
+              <span className="platform-text-sm">
+                {formatPrice(false, o.totalInr)}
+              </span>
+              <Link href={`/buyer/orders/${o.id}`} className="platform-btn platform-btn-sm">
+                View
+              </Link>
+            </div>
+          </article>
+        ))}
       >
         <thead>
           <tr>
@@ -68,7 +101,7 @@ function BuyerOrdersInner() {
           </tr>
         </thead>
         <tbody>
-          {rows.map((o) => (
+          {list.map((o) => (
             <tr key={o.id}>
               <td>{new Date(o.placedAt).toLocaleDateString('en-IN')}</td>
               <td>{o.vendorCompanyName}</td>

@@ -3,6 +3,8 @@ import { PlatformLoading } from '@/components/platform/PlatformLoading';
 
 export type DataTableProps = {
   children: ReactNode;
+  /** Optional mobile stacked-card list shown below 768px instead of the horizontal table. */
+  mobileCards?: ReactNode;
   /** Extra classes on the outer wrapper (often `platform-card`). */
   className?: string;
   tableClassName?: string;
@@ -13,9 +15,10 @@ export type DataTableProps = {
   'aria-label'?: string;
 };
 
-/** `platform-table-wrap` + `platform-table` with optional loading / empty slots. */
+/** `platform-table-wrap` + `platform-table` with optional responsive mobile cards, loading, and empty slots. */
 export function DataTable({
   children,
+  mobileCards,
   className,
   tableClassName = 'platform-table',
   wrapClassName,
@@ -34,6 +37,21 @@ export function DataTable({
 
   if (empty) {
     return <div className={className}>{empty}</div>;
+  }
+
+  if (mobileCards) {
+    return (
+      <>
+        <div className="platform-table-mobile-cards">{mobileCards}</div>
+        <div className={`platform-table-desktop-view ${className ?? ''}`.trim()}>
+          <div className={`platform-table-wrap ${wrapClassName ?? ''}`.trim()}>
+            <table className={tableClassName} aria-label={ariaLabel}>
+              {children}
+            </table>
+          </div>
+        </div>
+      </>
+    );
   }
 
   return (

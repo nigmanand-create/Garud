@@ -41,6 +41,7 @@ const groups: { title: string; items: NavItem[] }[] = [
       { href: '/partner/training', label: 'Training', icon: 'bi-mortarboard' },
       { href: '/partner/partnerships', label: 'Partnerships', icon: 'bi-diagram-3' },
       { href: '/partner/analytics', label: 'Analytics', icon: 'bi-graph-up' },
+      { href: '/partner/activity', label: 'Activity log', icon: 'bi-clock-history' },
       { href: '/partner/subscription', label: 'Subscription', icon: 'bi-credit-card' },
     ],
   },

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useAuth } from './AuthProvider';
 import {
   notificationsApi,
@@ -22,6 +22,8 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<InAppNotification[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   const refreshCount = useCallback(() => {
     notificationsApi
@@ -49,8 +51,19 @@ export function NotificationBell() {
         setOpen(false);
       }
     }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        btnRef.current?.focus();
+      }
+    }
     document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, [open]);
 
   if (loading || !user) return null;
@@ -90,17 +103,19 @@ export function NotificationBell() {
   return (
     <div className="platform-bell" ref={wrapRef}>
       <button
+        ref={btnRef}
         type="button"
         className="header-auth-link header-auth-btn platform-bell-btn"
         aria-label={badge ? `Notifications, ${count} unread` : 'Notifications'}
         aria-expanded={open}
+        aria-controls={panelId}
         onClick={toggle}
       >
         <i className="bi bi-bell" aria-hidden />
         {badge && <span className="platform-cart-badge">{badge}</span>}
       </button>
       {open && (
-        <div className="platform-bell-panel" role="menu">
+        <div id={panelId} className="platform-bell-panel" role="menu">
           <div className="platform-bell-head">
             <strong>Notifications</strong>
             {count > 0 && (

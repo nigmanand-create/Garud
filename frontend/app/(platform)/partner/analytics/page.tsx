@@ -107,19 +107,59 @@ function AnalyticsInner() {
                     No views yet. Views are counted when buyers open your public listing pages.
                   </p>
                 ) : (
-                  <div
-                    className="platform-bar-chart"
-                    role="img"
-                    aria-label={`Daily listing views, ${data.views.total} in total`}
-                  >
-                    {data.views.byDay.map((d) => (
+                  <div className="platform-bar-chart-wrap">
+                    <div className="platform-bar-chart-body">
+                      <div className="platform-bar-chart-yaxis" aria-hidden>
+                        <span>{maxViews}</span>
+                        <span>{Math.round(maxViews / 2)}</span>
+                        <span>0</span>
+                      </div>
                       <div
-                        key={d.date}
-                        className="platform-bar-chart-bar"
-                        title={`${d.date}: ${d.count}`}
-                        style={{ height: `${Math.max(2, (d.count / maxViews) * 100)}%` }}
-                      />
-                    ))}
+                        className="platform-bar-chart"
+                        role="img"
+                        aria-label={`Daily listing views, ${data.views.total} in total over ${data.periodDays} days`}
+                      >
+                        {data.views.byDay.map((d) => (
+                          <div
+                            key={d.date}
+                            tabIndex={0}
+                            className="platform-bar-chart-bar"
+                            aria-label={`${d.date}: ${d.count} views`}
+                            data-tooltip={`${d.date}: ${d.count}`}
+                            title={`${d.date}: ${d.count}`}
+                            style={{ height: `${Math.max(2, (d.count / maxViews) * 100)}%` }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    {data.views.byDay.length > 0 && (
+                      <div className="platform-bar-chart-xaxis" aria-hidden>
+                        <span>{data.views.byDay[0].date}</span>
+                        {data.views.byDay.length > 2 && (
+                          <span>
+                            {data.views.byDay[Math.floor(data.views.byDay.length / 2)].date}
+                          </span>
+                        )}
+                        <span>{data.views.byDay[data.views.byDay.length - 1].date}</span>
+                      </div>
+                    )}
+                    <table className="visually-hidden">
+                      <caption>Daily listing views (last {data.periodDays} days)</caption>
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Views</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {data.views.byDay.map((d) => (
+                          <tr key={d.date}>
+                            <td>{d.date}</td>
+                            <td>{d.count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
                 {data.views.topListings.length > 0 && (
@@ -140,15 +180,16 @@ function AnalyticsInner() {
               <div className="platform-form-field-pair">
                 <section className="platform-card" aria-labelledby="funnel-heading">
                   <h2 id="funnel-heading">Lead funnel (all time)</h2>
-                  <ul className="platform-list">
+                  <dl className="platform-metric-rows">
                     {(Object.keys(LEAD_STATUS_LABELS) as (keyof typeof LEAD_STATUS_LABELS)[]).map(
                       (s) => (
-                        <li key={s}>
-                          {LEAD_STATUS_LABELS[s]}: <strong>{data.leads.byStatus[s]}</strong>
-                        </li>
+                        <div key={s} className="platform-metric-row">
+                          <dt>{LEAD_STATUS_LABELS[s]}</dt>
+                          <dd>{data.leads.byStatus[s]}</dd>
+                        </div>
                       ),
                     )}
-                  </ul>
+                  </dl>
                   <p className="platform-muted platform-text-sm">
                     Win rate (won ÷ closed): {pct(data.leads.winRate)}
                   </p>
@@ -159,20 +200,25 @@ function AnalyticsInner() {
 
                 <section className="platform-card" aria-labelledby="rfq-heading">
                   <h2 id="rfq-heading">RFQ performance</h2>
-                  <ul className="platform-list">
-                    <li>
-                      Invites received: <strong>{data.rfq.invitesTotal}</strong>
-                    </li>
-                    <li>
-                      Quoted: <strong>{data.rfq.invites.QUOTED}</strong> · Declined:{' '}
-                      <strong>{data.rfq.invites.DECLINED}</strong> · Awaiting:{' '}
-                      <strong>{data.rfq.invites.INVITED}</strong>
-                    </li>
-                    <li>
-                      Quotations accepted: <strong>{data.rfq.quotations.ACCEPTED}</strong> · rejected:{' '}
-                      <strong>{data.rfq.quotations.REJECTED}</strong>
-                    </li>
-                  </ul>
+                  <dl className="platform-metric-rows">
+                    <div className="platform-metric-row">
+                      <dt>Invites received</dt>
+                      <dd>{data.rfq.invitesTotal}</dd>
+                    </div>
+                    <div className="platform-metric-row">
+                      <dt>Quoted / Declined / Awaiting</dt>
+                      <dd>
+                        {data.rfq.invites.QUOTED} / {data.rfq.invites.DECLINED} /{' '}
+                        {data.rfq.invites.INVITED}
+                      </dd>
+                    </div>
+                    <div className="platform-metric-row">
+                      <dt>Quotations accepted / rejected</dt>
+                      <dd>
+                        {data.rfq.quotations.ACCEPTED} / {data.rfq.quotations.REJECTED}
+                      </dd>
+                    </div>
+                  </dl>
                   <p className="platform-muted platform-text-sm">
                     Response rate: {pct(data.rfq.responseRate)} · Acceptance rate:{' '}
                     {pct(data.rfq.acceptanceRate)}

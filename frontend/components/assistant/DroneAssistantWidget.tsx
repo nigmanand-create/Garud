@@ -400,7 +400,7 @@ export function DroneAssistantWidget() {
         onClick={() => setOpen((v) => !v)}
       >
         <span className="platform-assistant-launcher-icon" aria-hidden>
-          <i className="ph ph-chat-circle-dots" />
+          <i className="bi bi-chat-dots" />
         </span>
         <span className="platform-assistant-launcher-label">Ask Garud</span>
       </button>

@@ -109,7 +109,9 @@ function OrdersInner() {
           role="button"
           tabIndex={0}
         >
-          <div className="mod-kpi-icon-wrap mod-kpi-icon-wrap--total">📦</div>
+          <div className="mod-kpi-icon-wrap mod-kpi-icon-wrap--total">
+            <i className="bi bi-box-seam" aria-hidden />
+          </div>
           <div className="mod-kpi-data">
             <div className="mod-kpi-num">{metrics.totalConfirmedOrders}</div>
             <div className="mod-kpi-label">Total Confirmed Orders</div>
@@ -122,7 +124,9 @@ function OrdersInner() {
           role="button"
           tabIndex={0}
         >
-          <div className="mod-kpi-icon-wrap mod-kpi-icon-wrap--pending">⏳</div>
+          <div className="mod-kpi-icon-wrap mod-kpi-icon-wrap--pending">
+            <i className="bi bi-hourglass-split" aria-hidden />
+          </div>
           <div className="mod-kpi-data">
             <div className="mod-kpi-num">{metrics.pendingFulfillmentCount}</div>
             <div className="mod-kpi-label">Pending Fulfillment</div>
@@ -136,7 +140,7 @@ function OrdersInner() {
           tabIndex={0}
         >
           <div className="mod-kpi-icon-wrap mod-kpi-icon-wrap--payment">
-            💳
+            <i className="bi bi-credit-card" aria-hidden />
           </div>
           <div className="mod-kpi-data">
             <div className="mod-kpi-num">{metrics.pendingPaymentCount}</div>
@@ -306,7 +310,9 @@ function OrdersInner() {
 
             {(!data || data.items.length === 0) && !error && (
               <div className="platform-empty-state platform-empty-state--table">
-                <div className="platform-empty-state-icon" aria-hidden>📦</div>
+                <div className="platform-empty-state-icon" aria-hidden>
+                  <i className="bi bi-box-seam" />
+                </div>
                 <h3 className="platform-empty-state-title">No orders found</h3>
                 <p className="platform-empty-state-desc">
                   {searchQuery

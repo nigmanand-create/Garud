@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api/client';
 import { RequireAuth } from '@/components/platform/AuthProvider';
 import { PlatformPageHeader } from '@/components/platform/PlatformPageHeader';
+import { DataTable } from '@/components/platform/DataTable';
+import { EmptyState } from '@/components/platform/EmptyState';
 import { StatusBadge } from '@/components/platform/StatusBadge';
 import { formatEnumLabel } from '@/lib/platform/labels';
 import type { VerificationStatus } from '@/lib/api/types';
@@ -85,60 +87,66 @@ function ApplicationsInner() {
 
       {error && <div className="platform-card platform-error">{error}</div>}
 
-      <div className="platform-card platform-card--flush">
-        {loading ? (
-          <div className="platform-loading-center">
-            <p className="platform-muted">Loading applications…</p>
-          </div>
-        ) : (
-          <>
-            <div className="platform-table-wrap">
-              <table className="platform-table mod-table">
-                <thead>
-                  <tr>
-                    <th>Company</th>
-                    <th>Owner</th>
-                    <th>Status</th>
-                    <th>Docs</th>
-                    <th>Submitted</th>
-                    <th className="platform-table-th-actions">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.length === 0 && (
-                    <tr>
-                      <td colSpan={6}>No applications in this filter.</td>
-                    </tr>
-                  )}
-                  {rows.map((r) => (
-                    <tr key={r.id}>
-                      <td>{r.companyName}</td>
-                      <td>{r.owner.email}</td>
-                      <td>
-                        <StatusBadge status={r.verificationStatus} />
-                      </td>
-                      <td>{r._count.documents}</td>
-                      <td>
-                        {r.submittedAt
-                          ? new Date(r.submittedAt).toLocaleDateString()
-                          : '—'}
-                      </td>
-                      <td className="platform-table-actions-row">
-                        <Link
-                          href={`/admin/applications/${r.id}`}
-                          className="mod-review-btn"
-                        >
-                          Review →
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </div>
+      <DataTable
+        className="platform-card platform-card--flush"
+        tableClassName="platform-table mod-table"
+        loading={loading}
+        loadingLabel="Loading applications…"
+        aria-label="Partner applications"
+        empty={
+          !loading && rows.length === 0 ? (
+            <EmptyState
+              title="No applications in this filter"
+              description={
+                status
+                  ? 'No partner applications match the selected verification status.'
+                  : 'No partner verification applications have been submitted yet.'
+              }
+              primaryAction={
+                status
+                  ? { label: 'Show all applications', onClick: () => setStatus('') }
+                  : undefined
+              }
+            />
+          ) : undefined
+        }
+      >
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Owner</th>
+            <th>Status</th>
+            <th>Docs</th>
+            <th>Submitted</th>
+            <th className="platform-table-th-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              <td>{r.companyName}</td>
+              <td>{r.owner.email}</td>
+              <td>
+                <StatusBadge status={r.verificationStatus} />
+              </td>
+              <td>{r._count.documents}</td>
+              <td>
+                {r.submittedAt
+                  ? new Date(r.submittedAt).toLocaleDateString()
+                  : '—'}
+              </td>
+              <td className="platform-table-actions-row">
+                <Link
+                  href={`/admin/applications/${r.id}`}
+                  className="mod-review-btn"
+                >
+                  Review →
+                </Link>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </DataTable>
     </div>
   );
 }

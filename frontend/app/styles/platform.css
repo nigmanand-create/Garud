@@ -9606,3 +9606,317 @@ button.mod-kpi-card {
 }
 
 
+
+/* —— Dashboard UX Remediation: AppShellFrame drawer, responsive tables, Buyer overview & Analytics —— */
+.platform-app-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--platform-border, #e2e8f0);
+  border-radius: var(--platform-radius, 8px);
+  background: var(--platform-surface, #fff);
+  color: var(--platform-text, #0f172a);
+  font-size: 1.25rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.platform-app-menu-btn:hover,
+.platform-app-menu-btn:focus-visible {
+  background: rgb(47 82 51 / 8%);
+  outline: 2px solid var(--platform-accent, #1e3a29);
+  outline-offset: 2px;
+}
+
+.platform-app-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgb(15 23 42 / 52%);
+  display: flex;
+  justify-content: flex-start;
+}
+
+.platform-app-drawer {
+  width: min(19.5rem, 86vw);
+  height: 100%;
+  background: var(--platform-surface, #fff);
+  border-right: 1px solid var(--platform-border, #e2e8f0);
+  box-shadow: 0 20px 45px rgb(15 23 42 / 24%);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.platform-app-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--platform-border, #e2e8f0);
+}
+
+.platform-app-drawer-brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.platform-app-drawer-user {
+  font-size: 0.75rem;
+  color: var(--platform-muted, #64748b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.platform-app-drawer-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--platform-border, #e2e8f0);
+  border-radius: var(--platform-radius, 8px);
+  background: var(--platform-surface, #fff);
+  color: var(--platform-text, #0f172a);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.platform-app-drawer-close:focus-visible {
+  outline: 2px solid var(--platform-accent, #1e3a29);
+  outline-offset: 2px;
+}
+
+.platform-app-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 0.75rem 2rem;
+}
+
+.platform-app-drawer-body .platform-partner-app-nav,
+.platform-app-drawer-body .platform-admin-app-nav {
+  display: block;
+}
+
+.platform-app-drawer-body .platform-partner-app-nav-group,
+.platform-app-drawer-body .platform-admin-app-nav-group {
+  margin-bottom: 1.15rem;
+}
+
+.platform-app-drawer-body .platform-partner-app-nav-group-title,
+.platform-app-drawer-body .platform-admin-app-nav-group-title {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.platform-app-drawer-body .platform-partner-app-nav-list,
+.platform-app-drawer-body .platform-admin-app-nav-list {
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .platform-app-menu-btn {
+    display: inline-flex;
+  }
+
+  .platform-partner-app-sidebar,
+  .platform-admin-app-sidebar {
+    display: none;
+  }
+
+  .page-platform.platform-partner-app .platform-partner-app-main-inner,
+  .page-platform.platform-admin-app .platform-admin-app-main-inner {
+    padding-bottom: 5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .platform-page-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .platform-page-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* Responsive DataTable mobile cards */
+.platform-table-mobile-cards {
+  display: none;
+}
+
+.platform-table-desktop-view {
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .platform-table-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .platform-table-desktop-view {
+    display: none;
+  }
+}
+
+/* Buyer overview & balanced KPI grids */
+.platform-kpi-grid--balanced,
+.page-platform .platform-partner-ops-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.25rem, 1fr));
+  gap: 0.75rem;
+}
+
+.platform-stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--platform-border, #e2e8f0);
+  border-radius: var(--platform-radius, 8px);
+  background: var(--platform-surface, #fff);
+  text-decoration: none;
+  color: var(--platform-text, #0f172a);
+}
+
+.platform-stat-tile--alert {
+  border-color: var(--platform-cta, #e06d00);
+}
+
+.platform-stat-val {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.platform-stat-lbl {
+  font-size: 0.8125rem;
+  color: var(--platform-muted, #64748b);
+}
+
+.platform-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.platform-list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.platform-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--platform-border, #e2e8f0);
+  border-radius: var(--platform-radius, 8px);
+  background: var(--platform-bg, #f8fafc);
+}
+
+.platform-summary-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.platform-summary-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Partner Analytics chart axes & metric rows */
+.platform-bar-chart-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.platform-bar-chart-body {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.platform-bar-chart-yaxis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--platform-muted, #64748b);
+  text-align: right;
+  min-width: 1.75rem;
+  padding: 0.15rem 0;
+}
+
+.platform-bar-chart-body .platform-bar-chart {
+  flex: 1;
+}
+
+.platform-bar-chart-bar {
+  position: relative;
+}
+
+.platform-bar-chart-bar:focus-visible {
+  outline: 2px solid var(--platform-accent, #1e3a29);
+  outline-offset: 2px;
+}
+
+.platform-bar-chart-xaxis {
+  display: flex;
+  justify-content: space-between;
+  padding-left: 2.25rem;
+  font-size: 0.75rem;
+  color: var(--platform-muted, #64748b);
+}
+
+.platform-metric-rows {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.platform-metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  background: var(--platform-bg, #f8fafc);
+}
+
+.platform-metric-row dt {
+  font-size: 0.875rem;
+  color: var(--platform-muted, #64748b);
+}
+
+.platform-metric-row dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--platform-text, #0f172a);
+}

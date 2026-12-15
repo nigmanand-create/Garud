@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+type EmptyAction =
+  | { label: string; href: string }
+  | { label: string; onClick: () => void };
+
 type EmptyStateProps = {
   title: string;
   description: string;
-  primaryAction?: { label: string; href: string };
+  primaryAction?: EmptyAction;
   secondaryAction?: { label: string; href: string };
   icon?: ReactNode;
 };
@@ -23,11 +27,20 @@ export function EmptyState({
       <p className="platform-empty-state-desc">{description}</p>
       {(primaryAction || secondaryAction) && (
         <div className="platform-empty-state-actions">
-          {primaryAction && (
-            <Link href={primaryAction.href} className="platform-btn platform-btn-cta">
-              {primaryAction.label}
-            </Link>
-          )}
+          {primaryAction &&
+            ('href' in primaryAction ? (
+              <Link href={primaryAction.href} className="platform-btn platform-btn-cta">
+                {primaryAction.label}
+              </Link>
+            ) : (
+              <button
+                type="button"
+                className="platform-btn platform-btn-cta"
+                onClick={primaryAction.onClick}
+              >
+                {primaryAction.label}
+              </button>
+            ))}
           {secondaryAction && (
             <Link
               href={secondaryAction.href}
